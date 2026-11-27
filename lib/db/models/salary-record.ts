@@ -85,7 +85,11 @@ export const SalaryRecordSchema = new Schema<ISalaryRecord>(
 );
 
 // Multi-tenant query indexes for salary records
-SalaryRecordSchema.index({ userId: 1, payPeriodYear: 1, payPeriodMonth: 1 });
+// Exactly ONE primary salary record per user per Financial Period (calendar month)
+SalaryRecordSchema.index(
+  { userId: 1, payPeriodYear: 1, payPeriodMonth: 1 },
+  { unique: true }
+);
 SalaryRecordSchema.index({ userId: 1, paymentDate: -1 });
 
 export const SalaryRecordModel: Model<ISalaryRecord> =

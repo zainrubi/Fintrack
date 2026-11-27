@@ -13,7 +13,7 @@ export type PaymentFrequency =
 
 export interface IExpense extends Document {
   userId: string;
-  categoryId: string;
+  categoryId: Types.ObjectId | string;
   amount: Types.Decimal128;
   currency: string;
   expenseType: ExpenseType;
@@ -36,7 +36,8 @@ export const ExpenseSchema = new Schema<IExpense>(
       index: true,
     },
     categoryId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'Category',
       required: [true, 'categoryId is required.'],
       index: true,
     },

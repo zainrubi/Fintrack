@@ -1,4 +1,6 @@
 export * from './user';
+export * from './session';
+export * from './budget';
 export * from './financial-profile';
 export * from './category';
 export * from './salary-record';

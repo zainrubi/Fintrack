@@ -66,3 +66,43 @@ export class CategoryAccessDeniedError extends RepositoryError {
     this.name = 'CategoryAccessDeniedError';
   }
 }
+
+/**
+ * Thrown when attempting to register a user with an email address that is already registered.
+ */
+export class DuplicateEmailError extends RepositoryError {
+  constructor(public readonly email: string) {
+    super(`A user with email '${email}' already exists.`);
+    this.name = 'DuplicateEmailError';
+  }
+}
+
+/**
+ * Thrown when attempting to create a session with a duplicate refresh token hash.
+ */
+export class DuplicateSessionError extends RepositoryError {
+  constructor() {
+    super('A session with this token already exists.');
+    this.name = 'DuplicateSessionError';
+  }
+}
+
+/**
+ * Thrown when a requested session is expired or has been revoked.
+ */
+export class SessionExpiredOrRevokedError extends RepositoryError {
+  constructor(message: string = 'Session is expired or has been revoked.') {
+    super(message);
+    this.name = 'SessionExpiredOrRevokedError';
+  }
+}
+
+/**
+ * Thrown when attempting to create a budget for a period that already has a budget for the user.
+ */
+export class DuplicateBudgetError extends RepositoryError {
+  constructor(public readonly periodYear: number, public readonly periodMonth: number) {
+    super(`A budget for period ${periodYear}-${String(periodMonth).padStart(2, '0')} already exists.`);
+    this.name = 'DuplicateBudgetError';
+  }
+}

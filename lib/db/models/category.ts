@@ -72,7 +72,21 @@ export const CategorySchema = new Schema<ICategory>(
 
 // Multi-tenant category query and uniqueness indexes
 CategorySchema.index({ userId: 1, type: 1 });
-CategorySchema.index({ userId: 1, slug: 1, type: 1 }, { unique: true });
+
+// System category uniqueness index (global per type and slug)
+CategorySchema.index(
+  { slug: 1, type: 1 },
+  { unique: true, partialFilterExpression: { isSystem: true } }
+);
+
+// User custom category uniqueness index (per-tenant, per type and slug)
+CategorySchema.index(
+  { userId: 1, slug: 1, type: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isSystem: false, userId: { $type: 'string' } },
+  }
+);
 
 export const CategoryModel: Model<ICategory> =
   mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema);

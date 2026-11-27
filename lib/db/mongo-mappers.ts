@@ -1,5 +1,7 @@
 import type {
   IUser,
+  ISession,
+  IBudget,
   IFinancialProfile,
   ICategory,
   ISalaryRecord,
@@ -91,6 +93,46 @@ export interface DomainUser {
   email: string;
   name?: string | null;
   image?: string | null;
+  currency: string;
+  isOnboarded: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+/**
+ * Domain representation of an authenticated Session.
+ * Excludes sensitive token hashes.
+ */
+export interface DomainSession {
+  id: string;
+  userId: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  lastActiveAt: Date;
+  expiresAt: Date;
+  isRevoked: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+/**
+ * Domain representation of a single budget category envelope.
+ */
+export interface DomainBudgetEnvelope {
+  categoryId: string;
+  plannedAmount: number;
+}
+
+/**
+ * Domain representation of a monthly Zero-Based Budget document.
+ */
+export interface DomainBudget {
+  id: string;
+  userId: string;
+  periodYear: number;
+  periodMonth: number;
+  totalAllocated: number;
+  envelopes: DomainBudgetEnvelope[];
   createdAt: Date | string;
   updatedAt: Date | string;
 }
@@ -726,7 +768,63 @@ export function mapMongoUserToDomain(doc: IUser): DomainUser {
     email: doc.email,
     name: doc.name ?? null,
     image: doc.image ?? null,
+    currency: doc.currency ?? 'PKR',
+    isOnboarded: doc.isOnboarded ?? false,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
+  };
+}
+
+/**
+ * Maps a Mongoose Session document to the domain DomainSession.
+ * Never exposes the sensitive refreshTokenHash.
+ */
+export function mapMongoSessionToDomain(doc: ISession): DomainSession {
+  return {
+    id: extractId(doc),
+    userId: doc.userId,
+    ipAddress: doc.ipAddress ?? null,
+    userAgent: doc.userAgent ?? null,
+    lastActiveAt: doc.lastActiveAt,
+    expiresAt: doc.expiresAt,
+    isRevoked: doc.isRevoked,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+export type BudgetMongoDoc =
+  | IBudget
+  | {
+      _id?: unknown;
+      id?: unknown;
+      userId: string;
+      periodYear: number;
+      periodMonth: number;
+      totalAllocated: Types.Decimal128 | number | string;
+      envelopes: Array<{
+        categoryId: Types.ObjectId | string;
+        plannedAmount: Types.Decimal128 | number | string;
+      }>;
+      createdAt: Date | string;
+      updatedAt: Date | string;
+    };
+
+/**
+ * Maps a Mongoose Budget document or plain object to the domain DomainBudget.
+ */
+export function mapMongoBudgetToDomain(doc: BudgetMongoDoc): DomainBudget {
+  return {
+    id: extractId(doc),
+    userId: doc.userId,
+    periodYear: doc.periodYear,
+    periodMonth: doc.periodMonth,
+    totalAllocated: decimal128ToSafeNumber(doc.totalAllocated, 'Budget.totalAllocated'),
+    envelopes: (doc.envelopes || []).map((env) => ({
+      categoryId: typeof env.categoryId === 'string' ? env.categoryId : env.categoryId.toString(),
+      plannedAmount: decimal128ToSafeNumber(env.plannedAmount, 'BudgetEnvelope.plannedAmount'),
+    })),
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt : new Date(doc.createdAt),
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt : new Date(doc.updatedAt),
   };
 }
