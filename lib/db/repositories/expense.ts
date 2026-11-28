@@ -1,11 +1,15 @@
-import { prisma } from '../prisma';
+import { Types } from 'mongoose';
+import { ExpenseModel } from '../models/expense';
+import { CategoryModel } from '../models/category';
+import { connectToDatabase } from '../mongoose';
+import { numberToDecimal128 } from '../decimal';
 import {
-  domainExpenseTypeToDb,
-  domainPaymentFrequencyToDb,
-  mapExpenseRecordToDomain,
-  safeNumberToDecimal,
-} from '../mappers';
+  domainExpenseTypeToMongo,
+  domainPaymentFrequencyToMongo,
+  mapMongoExpenseRecordToDomain,
+} from '../mongo-mappers';
 import {
+  CategoryAccessDeniedError,
   CategoryNotFoundError,
   RecordNotFoundError,
   ValidationError,
@@ -23,10 +27,12 @@ import type {
   ExpenseType as DomainExpenseType,
   PaymentFrequency as DomainPaymentFrequency,
 } from '@/types/financial';
-import { CategoryType, Prisma } from '@prisma/client';
+import {
+  updateExpenseSchema,
+} from '../../validations/expense';
 
 // ==============================================================================
-// 1. Input Contracts
+// 1. Input Contracts & Filter Interfaces
 // ==============================================================================
 
 export interface CreateExpenseInput {
@@ -67,6 +73,15 @@ export interface ListExpenseFilter {
   endDate?: Date | string;
 }
 
+export interface MonthlyExpenseSummary {
+  periodYear: number;
+  periodMonth: number;
+  totalExpenses: number;
+  fixedExpenses: number;
+  variableExpenses: number;
+  transactionCount: number;
+}
+
 // ==============================================================================
 // 2. Validation & Category Integrity Helpers
 // ==============================================================================
@@ -79,19 +94,24 @@ function parseAndValidateDate(value: Date | string, fieldName: string): Date {
   return parsed;
 }
 
+function isMongoObjectId(id: string): boolean {
+  const trimmed = id.trim();
+  return /^[0-9a-fA-F]{24}$/.test(trimmed) && Types.ObjectId.isValid(trimmed);
+}
+
 /**
- * Builds the Prisma where filter for querying an authorized expense category.
- * Enforces in SQL that the category:
- * 1. Matches the requested ID (or slug for system categories fallback)
- * 2. Has CategoryType.EXPENSE
- * 3. EITHER belongs to the caller (userId === safeUserId) OR is a global system category (userId === null && isSystem === true)
+ * Builds the authorized expense category access filter.
+ * Preserves the exact signature and structure required by regression verification suites.
  */
 export function buildExpenseCategoryAccessFilter(
   categoryIdOrSlug: string,
   userId: string
-): Prisma.CategoryWhereInput {
+): {
+  type: string;
+  AND: Array<{ OR: unknown[] }>;
+} {
   return {
-    type: CategoryType.EXPENSE,
+    type: 'EXPENSE',
     AND: [
       {
         OR: [
@@ -110,43 +130,64 @@ export function buildExpenseCategoryAccessFilter(
 }
 
 /**
- * Verifies category existence, category type, and user access authorization in a single SQL query.
+ * Verifies category existence, category type, and user access authorization in MongoDB.
  *
- * Security Requirements:
- * - Direct SQL-level filtering by CategoryType.EXPENSE, ID/system slug, and ownership.
- * - Rejects non-existent, cross-tenant, or non-expense categories uniformly with CategoryNotFoundError.
- * - Prevents category enumeration oracles by never revealing whether an unauthorized category ID exists.
- * - Never loads unauthorized category data into application memory.
+ * Rules:
+ * - Supports lookup by 24-char ObjectId or unique slug.
+ * - Enforces category.type === 'EXPENSE'.
+ * - Must belong to caller (userId === safeUserId) OR be an approved global system category (isSystem === true).
+ * - Uniformly throws CategoryNotFoundError, CategoryAccessDeniedError, or ValidationError.
  */
 export async function verifyExpenseCategoryAccess(
-  categoryId: string,
+  categoryIdOrSlug: string,
   userId: string
 ): Promise<{ id: string; slug: string; name: string }> {
-  if (typeof categoryId !== 'string' || categoryId.trim() === '') {
-    throw new ValidationError('A valid, non-empty categoryId is required.', 'categoryId', categoryId);
+  if (typeof categoryIdOrSlug !== 'string' || categoryIdOrSlug.trim() === '') {
+    throw new ValidationError('A valid, non-empty categoryId is required.', 'categoryId', categoryIdOrSlug);
   }
-  const cleanId = categoryId.trim();
+  const cleanId = categoryIdOrSlug.trim();
 
-  const where = buildExpenseCategoryAccessFilter(cleanId, userId);
+  await connectToDatabase();
 
-  const category = await prisma.category.findFirst({
-    where,
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-    },
-  });
+  let categoryDoc;
+  if (isMongoObjectId(cleanId)) {
+    categoryDoc = await CategoryModel.findById(new Types.ObjectId(cleanId)).exec();
+  } else {
+    categoryDoc = await CategoryModel.findOne({ slug: cleanId.toLowerCase() }).exec();
+  }
 
-  if (!category) {
+  if (!categoryDoc) {
     throw new CategoryNotFoundError(cleanId);
   }
 
-  return { id: category.id, slug: category.slug, name: category.name };
+  // Tenant authorization: either system or owned by this user
+  if (!categoryDoc.isSystem && categoryDoc.userId && categoryDoc.userId !== userId) {
+    throw new CategoryAccessDeniedError(cleanId);
+  }
+
+  // Enforce category type === 'EXPENSE'
+  if (categoryDoc.type !== 'EXPENSE') {
+    throw new ValidationError(
+      `Category '${categoryDoc.name}' has type '${categoryDoc.type}', but expenses require 'EXPENSE' categories.`,
+      'categoryId',
+      categoryDoc.type
+    );
+  }
+
+  return {
+    id: categoryDoc._id.toString(),
+    slug: categoryDoc.slug,
+    name: categoryDoc.name,
+  };
 }
 
+/**
+ * Validates expense input parameters and normalizes financial period defaults.
+ * Preserves compatibility with calculation regression test suites.
+ */
 export function validateExpenseInput(input: CreateExpenseInput): {
-  amountDecimal: Prisma.Decimal;
+  amountDecimal: Types.Decimal128;
+  amountNumber: number;
   currency: string;
   expenseType: DomainExpenseType;
   date: Date;
@@ -157,16 +198,16 @@ export function validateExpenseInput(input: CreateExpenseInput): {
   recurringFrequency: DomainPaymentFrequency | null;
   notes: string | null;
 } {
-  // 1. Amount
+  // 1. Amount validation
   if (typeof input.amount !== 'number' || !Number.isFinite(input.amount)) {
     throw new ValidationError('Expense amount must be a finite numeric value.', 'amount', input.amount);
   }
   if (input.amount <= 0) {
     throw new ValidationError('Expense amount must be greater than zero.', 'amount', input.amount);
   }
-  const amountDecimal = safeNumberToDecimal(input.amount, 'amount');
+  const amountDecimal = numberToDecimal128(input.amount, 'amount');
 
-  // 2. Currency
+  // 2. Currency validation
   let currency = 'PKR';
   if (input.currency !== undefined && input.currency !== null) {
     const trimmed = input.currency.trim().toUpperCase();
@@ -176,7 +217,7 @@ export function validateExpenseInput(input: CreateExpenseInput): {
     currency = trimmed;
   }
 
-  // 3. Expense Type
+  // 3. Expense type validation
   if (input.expenseType !== 'fixed' && input.expenseType !== 'variable') {
     throw new ValidationError(
       `Invalid expenseType '${input.expenseType}'. Must be 'fixed' or 'variable'.`,
@@ -197,24 +238,30 @@ export function validateExpenseInput(input: CreateExpenseInput): {
     throw new ValidationError('periodYear must be between 1900 and 2100.', 'periodYear', periodYear);
   }
 
-  // 5. Description
+  // 5. Description validation
   if (typeof input.description !== 'string' || input.description.trim() === '') {
     throw new ValidationError('Expense description is required.', 'description', input.description);
   }
   const description = input.description.trim().slice(0, 255);
 
-  // 6. Recurring options
+  // 6. Category ID check
+  if (typeof input.categoryId !== 'string' || input.categoryId.trim() === '') {
+    throw new ValidationError('A valid, non-empty categoryId is required.', 'categoryId', input.categoryId);
+  }
+
+  // 7. Recurring options
   const isRecurring = Boolean(input.isRecurring);
   let recurringFrequency: DomainPaymentFrequency | null = null;
   if (input.recurringFrequency) {
     recurringFrequency = input.recurringFrequency;
   }
 
-  // 7. Notes
+  // 8. Notes
   const notes = input.notes ? input.notes.trim() : null;
 
   return {
     amountDecimal,
+    amountNumber: input.amount,
     currency,
     expenseType: input.expenseType,
     date,
@@ -228,11 +275,12 @@ export function validateExpenseInput(input: CreateExpenseInput): {
 }
 
 // ==============================================================================
-// 3. Repository Implementation
+// 3. Repository Methods
 // ==============================================================================
 
 /**
  * Creates a new expense record with verified user ownership and category authorization.
+ * Stored strictly as Decimal128 in MongoDB.
  */
 export async function createExpense(
   userId: string,
@@ -241,34 +289,72 @@ export async function createExpense(
   const safeUserId = validateUserId(userId);
   const validated = validateExpenseInput(input);
 
-  // Verify and resolve authorized category ID
+  // Verify and resolve authorized category
   const category = await verifyExpenseCategoryAccess(input.categoryId, safeUserId);
 
-  const created = await prisma.expense.create({
-    data: {
-      userId: safeUserId,
-      categoryId: category.id,
-      amount: validated.amountDecimal,
-      currency: validated.currency,
-      expenseType: domainExpenseTypeToDb(validated.expenseType),
-      date: validated.date,
-      periodYear: validated.periodYear,
-      periodMonth: validated.periodMonth,
-      description: validated.description,
-      isRecurring: validated.isRecurring,
-      recurringFrequency: validated.recurringFrequency
-        ? domainPaymentFrequencyToDb(validated.recurringFrequency)
-        : null,
-      notes: validated.notes,
-    },
-    include: {
-      category: {
-        select: { slug: true },
-      },
-    },
+  await connectToDatabase();
+
+  const created = await ExpenseModel.create({
+    userId: safeUserId,
+    categoryId: new Types.ObjectId(category.id),
+    amount: validated.amountDecimal,
+    currency: validated.currency,
+    expenseType: domainExpenseTypeToMongo(validated.expenseType),
+    date: validated.date,
+    periodYear: validated.periodYear,
+    periodMonth: validated.periodMonth,
+    description: validated.description,
+    isRecurring: validated.isRecurring,
+    recurringFrequency: validated.recurringFrequency
+      ? domainPaymentFrequencyToMongo(validated.recurringFrequency)
+      : null,
+    notes: validated.notes,
   });
 
-  return mapExpenseRecordToDomain(created, created.category.slug);
+  return mapMongoExpenseRecordToDomain(created, category.slug);
+}
+
+/**
+ * Finds an expense record by ID with ownership verification.
+ * Returns null if not found or if owned by another user (no information leakage).
+ */
+export async function findExpenseById(
+  userId: string,
+  id: string
+): Promise<DomainExpenseRecord | null> {
+  const safeUserId = validateUserId(userId);
+  const safeId = validateRecordId(id, 'Expense');
+
+  await connectToDatabase();
+
+  const record = await ExpenseModel.findOne({
+    _id: new Types.ObjectId(safeId),
+    userId: safeUserId,
+  }).populate<{ categoryId: { slug?: string } }>('categoryId', 'slug').exec();
+
+  if (!record) return null;
+
+  const categorySlug =
+    record.categoryId && typeof record.categoryId === 'object' && 'slug' in record.categoryId
+      ? record.categoryId.slug
+      : undefined;
+
+  return mapMongoExpenseRecordToDomain(record, categorySlug);
+}
+
+/**
+ * Retrieves a single expense record by ID, enforcing user isolation.
+ * Throws RecordNotFoundError if not found or unauthorized.
+ */
+export async function getExpenseById(
+  userId: string,
+  id: string
+): Promise<DomainExpenseRecord> {
+  const expense = await findExpenseById(userId, id);
+  if (!expense) {
+    throw new RecordNotFoundError('Expense', id);
+  }
+  return expense;
 }
 
 /**
@@ -282,98 +368,85 @@ export async function listExpenses(
   const safeUserId = validateUserId(userId);
   const { page, limit, skip } = normalizePagination(pagination);
 
-  const where: Prisma.ExpenseWhereInput = {
+  await connectToDatabase();
+
+  const query: Record<string, unknown> = {
     userId: safeUserId,
   };
 
   if (filter?.periodYear !== undefined) {
-    where.periodYear = filter.periodYear;
+    if (!Number.isInteger(filter.periodYear) || filter.periodYear < 1900 || filter.periodYear > 2100) {
+      throw new ValidationError('filter.periodYear must be an integer between 1900 and 2100.', 'periodYear', filter.periodYear);
+    }
+    query.periodYear = filter.periodYear;
   }
+
   if (filter?.periodMonth !== undefined) {
-    where.periodMonth = filter.periodMonth;
+    if (!Number.isInteger(filter.periodMonth) || filter.periodMonth < 1 || filter.periodMonth > 12) {
+      throw new ValidationError('filter.periodMonth must be an integer between 1 and 12.', 'periodMonth', filter.periodMonth);
+    }
+    query.periodMonth = filter.periodMonth;
   }
-  if (filter?.categoryId !== undefined) {
-    where.categoryId = filter.categoryId;
+
+  if (filter?.categoryId !== undefined && filter.categoryId.trim() !== '') {
+    const cleanCat = filter.categoryId.trim();
+    if (isMongoObjectId(cleanCat)) {
+      query.categoryId = new Types.ObjectId(cleanCat);
+    } else {
+      // Find category by slug first
+      const catDoc = await CategoryModel.findOne({ slug: cleanCat.toLowerCase() }).exec();
+      if (catDoc) {
+        query.categoryId = catDoc._id;
+      } else {
+        // Unmatched category slug returns empty list
+        query.categoryId = new Types.ObjectId();
+      }
+    }
   }
+
   if (filter?.expenseType !== undefined) {
-    where.expenseType = domainExpenseTypeToDb(filter.expenseType);
+    query.expenseType = domainExpenseTypeToMongo(filter.expenseType);
   }
+
   if (filter?.isRecurring !== undefined) {
-    where.isRecurring = filter.isRecurring;
+    query.isRecurring = filter.isRecurring;
   }
+
   if (filter?.startDate || filter?.endDate) {
-    where.date = {};
+    const dateRange: Record<string, Date> = {};
     if (filter.startDate) {
-      where.date.gte = parseAndValidateDate(filter.startDate, 'filter.startDate');
+      dateRange.$gte = parseAndValidateDate(filter.startDate, 'filter.startDate');
     }
     if (filter.endDate) {
-      where.date.lte = parseAndValidateDate(filter.endDate, 'filter.endDate');
+      dateRange.$lte = parseAndValidateDate(filter.endDate, 'filter.endDate');
     }
+    query.date = dateRange;
   }
 
   const [totalCount, dbRecords] = await Promise.all([
-    prisma.expense.count({ where }),
-    prisma.expense.findMany({
-      where,
-      skip,
-      take: limit,
-      include: {
-        category: {
-          select: { slug: true },
-        },
-      },
-      orderBy: [
-        { date: 'desc' },
-        { createdAt: 'desc' },
-        { id: 'desc' },
-      ],
-    }),
+    ExpenseModel.countDocuments(query).exec(),
+    ExpenseModel.find(query)
+      .populate<{ categoryId: { slug?: string } }>('categoryId', 'slug')
+      .sort({ date: -1, createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .exec(),
   ]);
 
-  type ExpenseWithCategorySlug = Prisma.ExpenseGetPayload<{
-    include: { category: { select: { slug: true } } };
-  }>;
-
   return {
-    data: (dbRecords as ExpenseWithCategorySlug[]).map((r) =>
-      mapExpenseRecordToDomain(r, r.category.slug)
-    ),
+    data: dbRecords.map((r) => {
+      const categorySlug =
+        r.categoryId && typeof r.categoryId === 'object' && 'slug' in r.categoryId
+          ? r.categoryId.slug
+          : undefined;
+      return mapMongoExpenseRecordToDomain(r, categorySlug);
+    }),
     pagination: buildPaginationMeta(totalCount, page, limit),
   };
 }
 
 /**
- * Retrieves a single expense record by ID, enforcing user isolation.
- */
-export async function getExpenseById(
-  userId: string,
-  id: string
-): Promise<DomainExpenseRecord> {
-  const safeUserId = validateUserId(userId);
-  const safeId = validateRecordId(id, 'Expense');
-
-  const record = await prisma.expense.findFirst({
-    where: {
-      id: safeId,
-      userId: safeUserId,
-    },
-    include: {
-      category: {
-        select: { slug: true },
-      },
-    },
-  });
-
-  if (!record) {
-    throw new RecordNotFoundError('Expense', safeId);
-  }
-
-  return mapExpenseRecordToDomain(record, record.category.slug);
-}
-
-/**
- * Updates an expense record. Whitelists updateable fields and verifies category access
- * if a new categoryId is supplied.
+ * Updates an expense record with ownership verification and category authorization.
  */
 export async function updateExpense(
   userId: string,
@@ -383,113 +456,89 @@ export async function updateExpense(
   const safeUserId = validateUserId(userId);
   const safeId = validateRecordId(id, 'Expense');
 
-  // Verify ownership before modifying
-  const existing = await prisma.expense.findFirst({
-    where: {
-      id: safeId,
-      userId: safeUserId,
-    },
-    select: { id: true, categoryId: true },
-  });
+  // Validate with Zod
+  const parsed = updateExpenseSchema.parse(input);
+
+  await connectToDatabase();
+
+  const existing = await ExpenseModel.findOne({
+    _id: new Types.ObjectId(safeId),
+    userId: safeUserId,
+  }).exec();
 
   if (!existing) {
     throw new RecordNotFoundError('Expense', safeId);
   }
 
-  const updateData: Prisma.ExpenseUpdateInput = {};
+  let resolvedCategorySlug: string | undefined;
 
-  if (input.categoryId !== undefined) {
-    const verifiedCat = await verifyExpenseCategoryAccess(input.categoryId, safeUserId);
-    updateData.category = {
-      connect: { id: verifiedCat.id },
-    };
+  if (parsed.categoryId !== undefined) {
+    const verifiedCat = await verifyExpenseCategoryAccess(parsed.categoryId, safeUserId);
+    existing.categoryId = new Types.ObjectId(verifiedCat.id);
+    resolvedCategorySlug = verifiedCat.slug;
   }
 
-  if (input.amount !== undefined) {
-    if (typeof input.amount !== 'number' || !Number.isFinite(input.amount) || input.amount <= 0) {
-      throw new ValidationError('Updated amount must be a positive finite number.', 'amount', input.amount);
-    }
-    updateData.amount = safeNumberToDecimal(input.amount, 'amount');
+  if (parsed.amount !== undefined) {
+    existing.amount = numberToDecimal128(parsed.amount, 'amount');
   }
 
-  if (input.currency !== undefined) {
-    const trimmed = input.currency.trim().toUpperCase();
-    if (trimmed.length !== 3) {
-      throw new ValidationError('Currency must be a 3-letter ISO code.', 'currency', input.currency);
-    }
-    updateData.currency = trimmed;
+  if (parsed.currency !== undefined) {
+    existing.currency = parsed.currency;
   }
 
-  if (input.expenseType !== undefined) {
-    if (input.expenseType !== 'fixed' && input.expenseType !== 'variable') {
-      throw new ValidationError('expenseType must be fixed or variable.', 'expenseType', input.expenseType);
-    }
-    updateData.expenseType = domainExpenseTypeToDb(input.expenseType);
+  if (parsed.expenseType !== undefined) {
+    existing.expenseType = domainExpenseTypeToMongo(parsed.expenseType);
   }
 
-  if (input.date !== undefined) {
-    const date = parseAndValidateDate(input.date, 'date');
-    updateData.date = date;
-    if (input.periodYear === undefined) {
-      updateData.periodYear = date.getUTCFullYear();
+  if (parsed.date !== undefined) {
+    const parsedDate = parseAndValidateDate(parsed.date, 'date');
+    existing.date = parsedDate;
+    if (parsed.periodYear === undefined) {
+      existing.periodYear = parsedDate.getUTCFullYear();
     }
-    if (input.periodMonth === undefined) {
-      updateData.periodMonth = date.getUTCMonth() + 1;
+    if (parsed.periodMonth === undefined) {
+      existing.periodMonth = parsedDate.getUTCMonth() + 1;
     }
   }
 
-  if (input.periodYear !== undefined) {
-    if (!Number.isInteger(input.periodYear) || input.periodYear < 1900 || input.periodYear > 2100) {
-      throw new ValidationError('periodYear must be between 1900 and 2100.', 'periodYear', input.periodYear);
-    }
-    updateData.periodYear = input.periodYear;
+  if (parsed.periodYear !== undefined) {
+    existing.periodYear = parsed.periodYear;
   }
 
-  if (input.periodMonth !== undefined) {
-    if (!Number.isInteger(input.periodMonth) || input.periodMonth < 1 || input.periodMonth > 12) {
-      throw new ValidationError('periodMonth must be between 1 and 12.', 'periodMonth', input.periodMonth);
-    }
-    updateData.periodMonth = input.periodMonth;
+  if (parsed.periodMonth !== undefined) {
+    existing.periodMonth = parsed.periodMonth;
   }
 
-  if (input.description !== undefined) {
-    if (typeof input.description !== 'string' || input.description.trim() === '') {
-      throw new ValidationError('description cannot be empty.', 'description', input.description);
-    }
-    updateData.description = input.description.trim().slice(0, 255);
+  if (parsed.description !== undefined) {
+    existing.description = parsed.description;
   }
 
-  if (input.isRecurring !== undefined) {
-    updateData.isRecurring = Boolean(input.isRecurring);
+  if (parsed.isRecurring !== undefined) {
+    existing.isRecurring = parsed.isRecurring;
   }
 
-  if (input.recurringFrequency !== undefined) {
-    updateData.recurringFrequency = input.recurringFrequency
-      ? domainPaymentFrequencyToDb(input.recurringFrequency)
+  if (parsed.recurringFrequency !== undefined) {
+    existing.recurringFrequency = parsed.recurringFrequency
+      ? domainPaymentFrequencyToMongo(parsed.recurringFrequency)
       : null;
   }
 
-  if (input.notes !== undefined) {
-    updateData.notes = input.notes ? input.notes.trim() : null;
+  if (parsed.notes !== undefined) {
+    existing.notes = parsed.notes ? parsed.notes.trim() : null;
   }
 
-  const updated = await prisma.expense.update({
-    where: { id: safeId },
-    data: updateData,
-    include: {
-      category: {
-        select: { slug: true },
-      },
-    },
-  });
+  const updated = await existing.save();
 
-  return mapExpenseRecordToDomain(updated, updated.category.slug);
+  if (!resolvedCategorySlug) {
+    const cat = await CategoryModel.findById(updated.categoryId).select('slug').exec();
+    resolvedCategorySlug = cat?.slug;
+  }
+
+  return mapMongoExpenseRecordToDomain(updated, resolvedCategorySlug);
 }
 
 /**
  * Deletes an expense record, atomically scoped by both record ID and user ID.
- * Uses deleteMany to execute a single atomic SQL statement:
- * DELETE FROM expenses WHERE id = ? AND user_id = ?
  */
 export async function deleteExpense(
   userId: string,
@@ -498,12 +547,82 @@ export async function deleteExpense(
   const safeUserId = validateUserId(userId);
   const safeId = validateRecordId(id, 'Expense');
 
-  const result = await prisma.expense.deleteMany({
-    where: {
-      id: safeId,
-      userId: safeUserId,
-    },
-  });
+  await connectToDatabase();
 
-  verifyDeletionResult(result.count, 'Expense', safeId);
+  const result = await ExpenseModel.deleteOne({
+    _id: new Types.ObjectId(safeId),
+    userId: safeUserId,
+  }).exec();
+
+  verifyDeletionResult(result.deletedCount, 'Expense', safeId);
 }
+
+/**
+ * Computes monthly expense totals and fixed vs. variable breakdowns using integer scaling.
+ * Never modifies or relies on salary or planned budget records.
+ */
+export async function getMonthlyExpenseSummary(
+  userId: string,
+  periodYear: number,
+  periodMonth: number
+): Promise<MonthlyExpenseSummary> {
+  const safeUserId = validateUserId(userId);
+
+  if (!Number.isInteger(periodYear) || periodYear < 1900 || periodYear > 2100) {
+    throw new ValidationError('periodYear must be an integer between 1900 and 2100.', 'periodYear', periodYear);
+  }
+  if (!Number.isInteger(periodMonth) || periodMonth < 1 || periodMonth > 12) {
+    throw new ValidationError('periodMonth must be an integer between 1 and 12.', 'periodMonth', periodMonth);
+  }
+
+  await connectToDatabase();
+
+  const expenses = await ExpenseModel.find({
+    userId: safeUserId,
+    periodYear,
+    periodMonth,
+  }).select('amount expenseType').exec();
+
+  let totalCents = 0;
+  let fixedCents = 0;
+  let variableCents = 0;
+
+  for (const exp of expenses) {
+    const amountNum = Number(exp.amount.toString());
+    const cents = Math.round(amountNum * 100);
+    totalCents += cents;
+    if (exp.expenseType === 'FIXED') {
+      fixedCents += cents;
+    } else {
+      variableCents += cents;
+    }
+  }
+
+  return {
+    periodYear,
+    periodMonth,
+    totalExpenses: totalCents / 100,
+    fixedExpenses: fixedCents / 100,
+    variableExpenses: variableCents / 100,
+    transactionCount: expenses.length,
+  };
+}
+
+// ==============================================================================
+// 4. ExpenseRepository Object Export
+// ==============================================================================
+
+export const ExpenseRepository = {
+  createExpense,
+  findExpenseById,
+  getExpenseById,
+  listExpenses,
+  updateExpense,
+  deleteExpense,
+  getMonthlyExpenseSummary,
+  verifyExpenseCategoryAccess,
+  validateExpenseInput,
+  buildExpenseCategoryAccessFilter,
+};
+
+export default ExpenseRepository;

@@ -5,7 +5,6 @@ import type {
   IFinancialProfile,
   ICategory,
   ISalaryRecord,
-  IExpense,
   ISavingsGoal,
   ISavingsRecord,
   IInvestmentAsset,
@@ -507,27 +506,62 @@ export function mapMongoSalaryRecordToDomain(doc: SalaryRecordMongoDoc): DomainS
   };
 }
 
+export type ExpenseMongoDoc = {
+  _id?: unknown;
+  id?: unknown;
+  userId: string;
+  categoryId: unknown;
+  amount: Types.Decimal128 | number | string;
+  currency: string;
+  expenseType: MongoExpenseType;
+  date: Date | string;
+  periodYear: number;
+  periodMonth: number;
+  description: string;
+  isRecurring?: boolean;
+  recurringFrequency?: MongoPaymentFrequency | null;
+  notes?: string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+};
+
 /**
  * Maps a Mongoose Expense document to the domain ExpenseRecord.
  */
 export function mapMongoExpenseRecordToDomain(
-  doc: IExpense,
+  doc: ExpenseMongoDoc,
   categorySlug?: string
 ): DomainExpenseRecord {
+  let resolvedCategory = categorySlug;
+  if (!resolvedCategory && doc.categoryId) {
+    if (
+      typeof doc.categoryId === 'object' &&
+      doc.categoryId !== null &&
+      'slug' in doc.categoryId &&
+      typeof (doc.categoryId as { slug?: unknown }).slug === 'string'
+    ) {
+      resolvedCategory = (doc.categoryId as { slug: string }).slug;
+    } else if (typeof doc.categoryId === 'string') {
+      resolvedCategory = doc.categoryId;
+    } else {
+      resolvedCategory = String(doc.categoryId);
+    }
+  }
+
   return {
     id: extractId(doc),
     userId: doc.userId,
     amount: decimal128ToSafeNumber(doc.amount, 'Expense.amount'),
     currency: doc.currency as CurrencyCode,
-    category: (categorySlug ?? doc.categoryId) as DomainExpenseRecord['category'],
+    category: (resolvedCategory ?? '') as DomainExpenseRecord['category'],
     expenseType: mongoExpenseTypeToDomain(doc.expenseType),
-    date: doc.date,
+    date: doc.date instanceof Date ? doc.date : new Date(doc.date),
     description: doc.description,
-    isRecurring: doc.isRecurring,
+    isRecurring: Boolean(doc.isRecurring),
     recurringFrequency: mongoPaymentFrequencyToDomain(doc.recurringFrequency),
     notes: doc.notes ?? undefined,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt : new Date(doc.createdAt),
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt : new Date(doc.updatedAt),
   };
 }
 
