@@ -3,11 +3,11 @@ import type { SavingsCategory } from './savings-goal';
 
 export interface ISavingsRecord extends Document {
   userId: string;
-  categoryId?: Types.ObjectId | string | null;
+  categoryId: Types.ObjectId | string;
   goalId?: string | null;
   amount: Types.Decimal128;
   currency: string;
-  category: SavingsCategory;
+  category?: string | null;
   date: Date;
   periodYear: number;
   periodMonth: number;
@@ -26,7 +26,7 @@ export const SavingsRecordSchema = new Schema<ISavingsRecord>(
     categoryId: {
       type: Schema.Types.ObjectId,
       ref: 'Category',
-      default: null,
+      required: [true, 'categoryId is required for savings records.'],
       index: true,
     },
     goalId: {
@@ -48,19 +48,7 @@ export const SavingsRecordSchema = new Schema<ISavingsRecord>(
     },
     category: {
       type: String,
-      enum: [
-        'EMERGENCY_FUND',
-        'RETIREMENT',
-        'HOUSE_DOWNPAYMENT',
-        'EDUCATION',
-        'WEDDING',
-        'TRAVEL_VACATION',
-        'HAJJ_UMRAH',
-        'GENERAL_SAVINGS',
-        'OTHER',
-      ],
-      default: 'GENERAL_SAVINGS',
-      required: true,
+      default: null,
     },
     date: {
       type: Date,

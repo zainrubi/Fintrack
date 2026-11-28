@@ -608,27 +608,60 @@ export function mapMongoSavingsGoalToDomain(doc: ISavingsGoal): DomainSavingsGoa
   };
 }
 
+export type SavingsRecordMongoDoc = {
+  _id?: unknown;
+  id?: unknown;
+  userId: string;
+  categoryId?: unknown;
+  goalId?: string | null;
+  amount: Types.Decimal128 | number | string;
+  currency: string;
+  category?: string | null;
+  date: Date | string;
+  periodYear: number;
+  periodMonth: number;
+  notes?: string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+};
+
 /**
  * Maps a Mongoose SavingsRecord document to the domain SavingsRecord.
  */
 export function mapMongoSavingsRecordToDomain(
-  doc: ISavingsRecord,
-  goalName?: string | null
+  doc: SavingsRecordMongoDoc,
+  categorySlugOrGoalName?: string | null
 ): DomainSavingsRecord {
+  let resolvedCategory = categorySlugOrGoalName;
+  if (!resolvedCategory && doc.categoryId) {
+    if (
+      typeof doc.categoryId === 'object' &&
+      doc.categoryId !== null &&
+      'slug' in doc.categoryId &&
+      typeof (doc.categoryId as { slug?: unknown }).slug === 'string'
+    ) {
+      resolvedCategory = (doc.categoryId as { slug: string }).slug;
+    } else if (typeof doc.categoryId === 'string') {
+      resolvedCategory = doc.categoryId;
+    } else {
+      resolvedCategory = String(doc.categoryId);
+    }
+  }
+
   return {
     id: extractId(doc),
     userId: doc.userId,
     goalId: doc.goalId ?? undefined,
     amount: decimal128ToSafeNumber(doc.amount, 'SavingsRecord.amount'),
     currency: doc.currency as CurrencyCode,
-    category: mongoSavingsCategoryToDomain(doc.category),
-    date: doc.date,
+    category: (resolvedCategory ?? doc.category ?? 'general_savings') as DomainSavingsRecord['category'],
+    date: doc.date instanceof Date ? doc.date : new Date(doc.date),
     periodYear: doc.periodYear,
     periodMonth: doc.periodMonth,
-    targetGoalName: goalName ?? undefined,
+    targetGoalName: doc.goalId ? (categorySlugOrGoalName ?? undefined) : undefined,
     notes: doc.notes ?? undefined,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt : new Date(doc.createdAt),
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt : new Date(doc.updatedAt),
   };
 }
 
