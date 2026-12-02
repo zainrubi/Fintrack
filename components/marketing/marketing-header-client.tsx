@@ -3,14 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ContinuousTabs } from '@/components/watermelon';
 import { FintrackLogo, MenuIcon, XIcon } from '@/components/ui/icons';
 import { MarketingContainer } from './marketing-container';
 
 const NAV_LINKS = [
-  { label: 'Home', href: '/' },
-  { label: 'Features', href: '/features' },
-  { label: 'How It Works', href: '/how-it-works' },
-  { label: 'About', href: '/about' },
+  { id: '/', label: 'Home', href: '/' },
+  { id: '/features', label: 'Features', href: '/features' },
+  { id: '/how-it-works', label: 'How It Works', href: '/how-it-works' },
+  { id: '/about', label: 'About', href: '/about' },
 ] as const;
 
 interface MarketingHeaderClientProps {
@@ -53,6 +54,13 @@ export function MarketingHeaderClient({
     };
   }, [mobileMenuOpen]);
 
+  const activeNavId =
+    NAV_LINKS.find((link) =>
+      link.href === '/'
+        ? pathname === '/'
+        : pathname === link.href || pathname.startsWith(`${link.href}/`),
+    )?.id ?? '/';
+
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -74,33 +82,20 @@ export function MarketingHeaderClient({
               </div>
             </Link>
 
-            {/* Center: Desktop Navigation Links */}
-            <nav
-              aria-label="Primary marketing navigation"
-              className="hidden md:flex items-center gap-1"
-            >
-              {NAV_LINKS.map((link) => {
-                const isActive =
-                  link.href === '/'
-                    ? pathname === '/'
-                    : pathname === link.href || pathname.startsWith(`${link.href}/`);
-
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-700 ${
-                      isActive
-                        ? 'bg-emerald-50 text-emerald-800 font-semibold'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </nav>
+            {/* Center: Desktop Navigation Links (Watermelon UI ContinuousTabs) */}
+            <div className="hidden md:flex items-center">
+              <ContinuousTabs
+                tabs={NAV_LINKS.map((l) => ({
+                  id: l.id,
+                  label: l.label,
+                  href: l.href,
+                }))}
+                activeId={activeNavId}
+                ariaLabel="Primary marketing navigation"
+                size="sm"
+                tone="emerald"
+              />
+            </div>
 
             {/* Right: Desktop Auth Actions & Mobile Menu Button */}
             <div className="flex items-center gap-2">
@@ -132,14 +127,12 @@ export function MarketingHeaderClient({
           aria-label="Mobile navigation"
           className="fixed inset-0 z-50 md:hidden"
         >
-          {/* Backdrop */}
           <div
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
           />
 
-          {/* Slide-over panel */}
           <div className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col bg-white shadow-2xl border-l border-slate-200 z-10">
             <div className="flex h-16 items-center justify-between px-5 border-b border-slate-100">
               <Link

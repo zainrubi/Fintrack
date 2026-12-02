@@ -1,5 +1,6 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { HeroPreviewEntrance } from './motion-primitives';
 
 /**
  * Subtle human-crafted handwritten annotation with a delicate curved pointer.
@@ -116,7 +117,7 @@ export function HeroDashboardPreview() {
   ];
 
   return (
-    <div className="relative">
+    <HeroPreviewEntrance className="relative">
       {/* Subtle handwritten note above preview on large screens */}
       <div className="hidden sm:flex justify-end pr-6 pb-2">
         <HandwrittenNote
@@ -290,7 +291,7 @@ export function HeroDashboardPreview() {
           direction="up-left"
         />
       </div>
-    </div>
+    </HeroPreviewEntrance>
   );
 }
 

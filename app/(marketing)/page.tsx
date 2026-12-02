@@ -1,15 +1,21 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   FeatureCard,
   HandwrittenNote,
   HeroDashboardPreview,
+  HomeBudgetInteractiveCard,
+  HomeModulesCarousel,
+  HomePeriodFocusTabs,
+  HomeStructureLens,
   MarketingContainer,
   MarketingCTA,
   PeriodWorkflowPreview,
   SectionHeading,
   ZbbPlanPreview,
 } from '@/components/marketing';
+import { ShimmerLink } from '@/components/watermelon';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowRightIcon,
@@ -36,7 +42,6 @@ export default function MarketingHomePage() {
       {/* 1. Hero Section                                                       */}
       {/* ===================================================================== */}
       <section className="relative overflow-hidden border-b border-slate-200/80 bg-white">
-        {/* Subtle top ambient radial highlight */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-32 right-0 h-[420px] w-[520px] rounded-full bg-emerald-50/80 blur-3xl"
@@ -59,15 +64,12 @@ export default function MarketingHomePage() {
                 Plan your monthly salary, understand where your money goes, and build savings with a financial plan that makes sense.
               </p>
 
-              {/* Hero CTAs */}
+              {/* Hero CTAs (Watermelon ShimmerLink) */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
-                <Link
-                  href="/register"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#064E3B] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
-                >
+                <ShimmerLink href="/register" variant="primary">
                   <span>Get Started Free</span>
                   <ArrowRightIcon size={16} />
-                </Link>
+                </ShimmerLink>
                 <Link
                   href="/features"
                   className="inline-flex h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400"
@@ -106,11 +108,11 @@ export default function MarketingHomePage() {
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. Problem & Solution (Asymmetrical Editorial Layout)                 */}
+      {/* 2. Problem & Solution + Lifestyle Photography (Watermelon FluidTabs)  */}
       {/* ===================================================================== */}
       <section className="py-16 sm:py-24 bg-[#F8FAFC]">
-        <MarketingContainer>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        <MarketingContainer className="space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-5">
               <Badge variant="neutral" size="md">
                 Why Most Monthly Plans Drift
@@ -124,49 +126,64 @@ export default function MarketingHomePage() {
               <p className="text-base text-slate-600 leading-relaxed">
                 Fintrack brings deliberate order to each calendar month. You explicitly choose a month, record one primary net salary, plan your zero-based budget, and manually log real expenses and savings contributions in one calm place.
               </p>
+
+              <HomeStructureLens />
             </div>
 
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Contrast card: Before */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Without Monthly Structure
-                </div>
-                <ul className="space-y-3 text-sm text-slate-600">
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
-                    <span>Planned spending and actual outflows mixed together</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
-                    <span>Savings treated like another cost or skipped at month-end</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
-                    <span>No clean boundary between last month and this month</span>
-                  </li>
-                </ul>
+            <div className="lg:col-span-6 space-y-5">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100 shadow-lg shadow-slate-900/5 aspect-[3/2]">
+                <Image
+                  src="/images/home-planning.jpg"
+                  alt="Salaried professional calmly reviewing monthly expenses and savings in a personal notebook alongside a laptop"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  priority
+                />
               </div>
 
-              {/* Contrast card: With Fintrack */}
-              <div className="rounded-2xl border-2 border-[#047857]/25 bg-[#ECFDF5]/60 p-6 space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-                  With Fintrack
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Contrast card: Before */}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Without Monthly Structure
+                  </div>
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-600">
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+                      <span>Planned spending and actual outflows mixed together</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+                      <span>Savings treated like another cost or skipped at month-end</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+                      <span>No clean boundary between last month and this month</span>
+                    </li>
+                  </ul>
                 </div>
-                <ul className="space-y-3 text-sm text-slate-800 font-medium">
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircleIcon size={16} className="text-[#047857] mt-0.5 shrink-0" />
-                    <span>One Recorded Salary anchors each calendar month</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircleIcon size={16} className="text-[#047857] mt-0.5 shrink-0" />
-                    <span>Zero-Based Budget plans stay separate from real outflows</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircleIcon size={16} className="text-[#047857] mt-0.5 shrink-0" />
-                    <span>Clear Recorded Salary Remaining (Estimate) at a glance</span>
-                  </li>
-                </ul>
+
+                {/* Contrast card: With Fintrack */}
+                <div className="rounded-2xl border-2 border-[#047857]/25 bg-[#ECFDF5]/60 p-5 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                    With Fintrack
+                  </div>
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-800 font-medium">
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircleIcon size={15} className="text-[#047857] mt-0.5 shrink-0" />
+                      <span>One Recorded Salary anchors each calendar month</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircleIcon size={15} className="text-[#047857] mt-0.5 shrink-0" />
+                      <span>Zero-Based Budget plans stay separate from real outflows</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircleIcon size={15} className="text-[#047857] mt-0.5 shrink-0" />
+                      <span>Clear Recorded Salary Remaining (Estimate) at a glance</span>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
@@ -174,7 +191,7 @@ export default function MarketingHomePage() {
       </section>
 
       {/* ===================================================================== */}
-      {/* 3. Core Features Grid                                                 */}
+      {/* 3. Core Features Grid + Interactive MinimalCarousel                   */}
       {/* ===================================================================== */}
       <section className="py-16 sm:py-24 bg-white border-y border-slate-200/80">
         <MarketingContainer>
@@ -192,6 +209,32 @@ export default function MarketingHomePage() {
               <span>See all 6 features in detail</span>
               <ArrowRightIcon size={16} />
             </Link>
+          </div>
+
+          {/* Interactive Watermelon MinimalCarousel + Savings Lifestyle Visual */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10 items-stretch">
+            <div className="lg:col-span-7">
+              <HomeModulesCarousel />
+            </div>
+            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-5 sm:p-6 space-y-4">
+              <div className="relative overflow-hidden rounded-xl border border-slate-200/80 aspect-[3/2]">
+                <Image
+                  src="/images/features-savings.jpg"
+                  alt="Green savings bank, calculator, and ledger pad illustrating dedicated savings tracking"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                  Dedicated Non-Expense Savings
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Money set aside for emergencies and future goals reduces your remaining salary estimate while staying strictly separate from everyday expenses.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -278,19 +321,23 @@ export default function MarketingHomePage() {
       </section>
 
       {/* ===================================================================== */}
-      {/* 4. Zero-Based Budgeting Highlight                                     */}
+      {/* 4. Zero-Based Budgeting Highlight + Watermelon BudgetCard             */}
       {/* ===================================================================== */}
       <section className="py-16 sm:py-24 bg-[#F8FAFC]">
         <MarketingContainer>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 order-2 lg:order-1 relative">
-              <div className="hidden sm:flex justify-start pl-3 pb-2">
-                <HandwrittenNote
-                  text="Every rupee has a clear purpose before spending begins"
-                  direction="down-right"
-                />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-6 order-2 lg:order-1 space-y-6">
+              <div>
+                <div className="hidden sm:flex justify-start pl-3 pb-2">
+                  <HandwrittenNote
+                    text="Every rupee has a clear purpose before spending begins"
+                    direction="down-right"
+                  />
+                </div>
+                <ZbbPlanPreview />
               </div>
-              <ZbbPlanPreview />
+
+              <HomeBudgetInteractiveCard />
             </div>
 
             <div className="lg:col-span-6 order-1 lg:order-2 space-y-6">
@@ -306,7 +353,7 @@ export default function MarketingHomePage() {
                 With Zero-Based Budgeting, you start from your month&apos;s Recorded Salary and intentionally assign planned amounts to essential bills, variable spending, and savings targets until your Unallocated Budget reaches zero.
               </p>
 
-              {/* Explicit breakdown callout matching prompt */}
+              {/* Explicit breakdown callout */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-2xs">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Illustrative Monthly Example (Demo Data)
@@ -333,6 +380,16 @@ export default function MarketingHomePage() {
                 </div>
               </div>
 
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm aspect-[3/2]">
+                <Image
+                  src="/images/features-budgeting.jpg"
+                  alt="Organized budget planning notebook with colored section tabs, pen, and desk calculator"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                />
+              </div>
+
               <p className="text-sm text-slate-600 leading-relaxed border-l-2 border-indigo-500 pl-4">
                 <strong>Important distinction:</strong> Planned allocations are forward-looking intentions—they are separate from actual expenses and actual savings contributions. Only actual recorded expenses and actual savings contributions reduce your Recorded Salary Remaining (Estimate).
               </p>
@@ -342,7 +399,7 @@ export default function MarketingHomePage() {
       </section>
 
       {/* ===================================================================== */}
-      {/* 5. Product Preview — Independent Monthly Ledgers                      */}
+      {/* 5. Product Preview — Independent Monthly Ledgers (DiscreteTabs)       */}
       {/* ===================================================================== */}
       <section className="py-16 sm:py-24 bg-white border-t border-slate-200/80">
         <MarketingContainer>
@@ -350,10 +407,12 @@ export default function MarketingHomePage() {
             eyebrow="Calendar-Month Independence"
             title="Every Financial Month Stands on Its Own"
             description="Review October, revisit September, or compare past periods without ever scrambling balances across months."
-            className="mb-12"
+            className="mb-10"
           />
 
-          <div className="max-w-4xl mx-auto space-y-4">
+          <div className="max-w-4xl mx-auto space-y-5">
+            <HomePeriodFocusTabs />
+
             <PeriodWorkflowPreview />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">

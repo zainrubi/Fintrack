@@ -7,6 +7,7 @@ import {
   validateRequestSession,
 } from '@/lib/auth/session';
 import { ArrowRightIcon } from '@/components/ui/icons';
+import { ShimmerLink } from '@/components/watermelon/shimmer-button';
 
 interface AuthNavActionsProps {
   variant?: 'desktop' | 'mobile' | 'cta';
@@ -35,26 +36,28 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
     if (dashboardHref) {
       return (
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-          <Link
+          <ShimmerLink
             href={dashboardHref}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-emerald-900 shadow-sm hover:bg-emerald-50 transition-colors w-full sm:w-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900"
+            variant="inverse"
+            className="w-full sm:w-auto"
           >
             <span>Open Your Dashboard</span>
             <ArrowRightIcon size={16} />
-          </Link>
+          </ShimmerLink>
         </div>
       );
     }
 
     return (
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-        <Link
+        <ShimmerLink
           href="/register"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-emerald-900 shadow-sm hover:bg-emerald-50 transition-colors w-full sm:w-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900"
+          variant="inverse"
+          className="w-full sm:w-auto"
         >
           <span>Create Your Free Account</span>
           <ArrowRightIcon size={16} />
-        </Link>
+        </ShimmerLink>
         <Link
           href="/login"
           className="inline-flex h-12 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-900/40 px-6 text-sm font-semibold text-white hover:bg-emerald-800/60 transition-colors w-full sm:w-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
@@ -69,25 +72,19 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
     if (dashboardHref) {
       return (
         <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
-          <Link
-            href={dashboardHref}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors"
-          >
+          <ShimmerLink href={dashboardHref} className="h-11 w-full rounded-lg">
             <span>Go to Dashboard</span>
             <ArrowRightIcon size={16} />
-          </Link>
+          </ShimmerLink>
         </div>
       );
     }
 
     return (
       <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
-        <Link
-          href="/register"
-          className="flex h-11 w-full items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors"
-        >
+        <ShimmerLink href="/register" className="h-11 w-full rounded-lg">
           Get Started
-        </Link>
+        </ShimmerLink>
         <Link
           href="/login"
           className="flex h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
@@ -102,13 +99,10 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
   if (dashboardHref) {
     return (
       <div className="flex items-center gap-3">
-        <Link
-          href={dashboardHref}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-        >
+        <ShimmerLink href={dashboardHref} className="h-10 px-4 py-0 rounded-lg">
           <span>Dashboard</span>
           <ArrowRightIcon size={15} />
-        </Link>
+        </ShimmerLink>
       </div>
     );
   }
@@ -121,12 +115,9 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
       >
         Sign In
       </Link>
-      <Link
-        href="/register"
-        className="inline-flex h-10 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-      >
+      <ShimmerLink href="/register" className="h-10 px-4 py-0 rounded-lg">
         Get Started
-      </Link>
+      </ShimmerLink>
     </div>
   );
 }
@@ -157,7 +148,7 @@ export function GuestAuthFallback({ variant = 'desktop' }: AuthNavActionsProps) 
       <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
         <Link
           href="/register"
-          className="flex h-11 w-full items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors"
+          className="flex h-11 w-full items-center justify-center rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white hover:bg-[#064E3B] transition-colors"
         >
           Get Started
         </Link>
@@ -181,7 +172,7 @@ export function GuestAuthFallback({ variant = 'desktop' }: AuthNavActionsProps) 
       </Link>
       <Link
         href="/register"
-        className="inline-flex h-10 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition-colors"
+        className="inline-flex h-10 items-center justify-center rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#064E3B] transition-colors"
       >
         Get Started
       </Link>

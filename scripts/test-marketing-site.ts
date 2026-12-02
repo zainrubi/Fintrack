@@ -13,25 +13,102 @@ import {
   ZbbPlanPreview,
   PeriodWorkflowPreview,
   HandwrittenNote,
+  HoverLiftCard,
+  HeroPreviewEntrance,
+  HomeStructureLens,
+  HomeModulesCarousel,
+  HomeBudgetInteractiveCard,
+  HomePeriodFocusTabs,
+  FeaturesSalaryActivities,
+  FeaturesExpenseInspector,
+  FeaturesSavingsProgress,
+  FeaturesReportsRangeCard,
+  FeaturesArchiveSelector,
+  HowItWorksInteractiveWalkthrough,
+  HowItWorksRoutineChecklist,
+  AboutPhilosophyLens,
+  AboutPrinciplesAccordion,
+  AboutDisciplineLog,
 } from '../components/marketing';
+import {
+  WatermelonMotionProvider,
+  ShimmerButton,
+  ShimmerLink,
+  ContinuousTabs,
+  ActivitiesCard,
+  FluidTabs,
+  DiscreteTabs,
+  BudgetCard,
+  CardSplitAccordion,
+  StepIndicator,
+  StepPager,
+  LabeledProgressIndicator,
+  TransactionList,
+  OnboardingChecklist,
+  MinimalCarousel,
+} from '../components/watermelon';
 
-console.log('--- Running Fintrack Marketing Website Verification ---');
+console.log('--- Running Fintrack Marketing & Watermelon UI Verification ---');
 
-// 1. Verify shared marketing component exports
-assert(typeof MarketingContainer === 'function', 'MarketingContainer must be exported');
-assert(typeof MarketingLayout === 'function', 'MarketingLayout must be exported');
-assert(typeof MarketingHeader === 'function', 'MarketingHeader must be exported');
-assert(typeof MarketingFooter === 'function', 'MarketingFooter must be exported');
-assert(typeof MarketingCTA === 'function', 'MarketingCTA must be exported');
-assert(typeof FeatureCard === 'function', 'FeatureCard must be exported');
-assert(typeof SectionHeading === 'function', 'SectionHeading must be exported');
-assert(typeof HeroDashboardPreview === 'function', 'HeroDashboardPreview must be exported');
-assert(typeof ZbbPlanPreview === 'function', 'ZbbPlanPreview must be exported');
-assert(typeof PeriodWorkflowPreview === 'function', 'PeriodWorkflowPreview must be exported');
-assert(typeof HandwrittenNote === 'function', 'HandwrittenNote must be exported');
-console.log('  PASS: All 11 marketing components exported cleanly.');
+// 1. Verify shared marketing & interactive showcase exports
+const marketingExports = [
+  MarketingContainer,
+  MarketingLayout,
+  MarketingHeader,
+  MarketingFooter,
+  MarketingCTA,
+  FeatureCard,
+  SectionHeading,
+  HeroDashboardPreview,
+  ZbbPlanPreview,
+  PeriodWorkflowPreview,
+  HandwrittenNote,
+  HoverLiftCard,
+  HeroPreviewEntrance,
+  HomeStructureLens,
+  HomeModulesCarousel,
+  HomeBudgetInteractiveCard,
+  HomePeriodFocusTabs,
+  FeaturesSalaryActivities,
+  FeaturesExpenseInspector,
+  FeaturesSavingsProgress,
+  FeaturesReportsRangeCard,
+  FeaturesArchiveSelector,
+  HowItWorksInteractiveWalkthrough,
+  HowItWorksRoutineChecklist,
+  AboutPhilosophyLens,
+  AboutPrinciplesAccordion,
+  AboutDisciplineLog,
+];
+for (const fn of marketingExports) {
+  assert(typeof fn === 'function', 'Every marketing component export must be a valid function');
+}
+console.log(`  PASS: All ${marketingExports.length} marketing & interactive components exported cleanly.`);
 
-// 2. Verify exact 4 marketing routes and no conflicting root app/page.tsx
+// 2. Verify all 13 distinct Watermelon UI components + motion provider
+const watermelonExports = [
+  WatermelonMotionProvider,
+  ShimmerButton,
+  ShimmerLink,
+  ContinuousTabs,
+  ActivitiesCard,
+  FluidTabs,
+  DiscreteTabs,
+  BudgetCard,
+  CardSplitAccordion,
+  StepIndicator,
+  StepPager,
+  LabeledProgressIndicator,
+  TransactionList,
+  OnboardingChecklist,
+  MinimalCarousel,
+];
+for (const fn of watermelonExports) {
+  assert(typeof fn === 'function', 'Every Watermelon UI component export must be a valid function');
+}
+console.log(`  PASS: All ${watermelonExports.length} Watermelon UI exports verified cleanly.`);
+
+// 3. Verify exact 4 marketing routes and no conflicting root app/page.tsx
 const rootDir = process.cwd();
 assert(
   !fs.existsSync(path.join(rootDir, 'app/page.tsx')),
@@ -54,14 +131,24 @@ for (const routeFile of marketingRoutes) {
 }
 console.log('  PASS: All 4 public marketing routes and shared layout exist.');
 
-// 3. Verify local About image asset exists
-assert(
-  fs.existsSync(path.join(rootDir, 'public/images/about-planning.jpg')),
-  'Local image public/images/about-planning.jpg must exist'
-);
-console.log('  PASS: Local lifestyle image asset verified.');
+// 4. Verify all local editorial & product photography assets exist
+const localImages = [
+  'public/images/home-planning.jpg',
+  'public/images/how-it-works-routine.jpg',
+  'public/images/about-planning.jpg',
+  'public/images/about-clarity.jpg',
+  'public/images/features-workspace.jpg',
+  'public/images/features-budgeting.jpg',
+  'public/images/features-expenses.jpg',
+  'public/images/features-savings.jpg',
+  'public/images/features-reports.jpg',
+];
+for (const imgPath of localImages) {
+  assert(fs.existsSync(path.join(rootDir, imgPath)), `Missing local image: ${imgPath}`);
+}
+console.log(`  PASS: All ${localImages.length} local photographs verified.`);
 
-// 4. Verify prohibited banking terminology is absent from marketing copy
+// 5. Verify prohibited banking terminology is absent from marketing & Watermelon copy
 const prohibitedPhrases = [
   'Bank Balance',
   'Verified Cash',
@@ -74,6 +161,15 @@ const filesToScan = [
   'components/marketing/product-preview.tsx',
   'components/marketing/marketing-footer.tsx',
   'components/marketing/marketing-cta.tsx',
+  'components/marketing/home-interactive.tsx',
+  'components/marketing/features-interactive.tsx',
+  'components/marketing/how-it-works-interactive.tsx',
+  'components/marketing/about-interactive.tsx',
+  'components/watermelon/budget-card.tsx',
+  'components/watermelon/transaction-list.tsx',
+  'components/watermelon/card-split-accordian.tsx',
+  'components/watermelon/onboarding-checklist.tsx',
+  'components/watermelon/minimal-carousel.tsx',
 ];
 
 for (const relPath of filesToScan) {
@@ -85,9 +181,9 @@ for (const relPath of filesToScan) {
     );
   }
 }
-console.log('  PASS: Marketing copy strictly avoids prohibited banking terminology.');
+console.log('  PASS: Marketing & Watermelon UI copy strictly avoids prohibited banking terminology.');
 
-// 5. Verify required headlines and ZBB demo numbers are present
+// 6. Verify required headlines and ZBB demo numbers are present
 const homeContent = fs.readFileSync(path.join(rootDir, 'app/(marketing)/page.tsx'), 'utf8');
 assert(homeContent.includes('Take Control of'), 'Home hero headline missing');
 assert(homeContent.includes('Every Rupee.'), 'Home hero headline tagline missing');
@@ -119,7 +215,7 @@ assert(
 );
 console.log('  PASS: Required headlines, demo figures, and CTA content verified.');
 
-// 6. Verify existing auth & protected app routes remain intact
+// 7. Verify existing auth & protected app routes remain intact
 const preservedAuthAndAppRoutes = [
   'app/(auth)/login/page.tsx',
   'app/(auth)/register/page.tsx',
@@ -132,4 +228,4 @@ for (const file of preservedAuthAndAppRoutes) {
 }
 console.log('  PASS: Existing auth and protected application routes verified intact.');
 
-console.log('\n--- Marketing Website Verification Summary: ALL PASSED (0 failures) ---');
+console.log('\n--- Marketing & Watermelon UI Verification Summary: ALL PASSED (0 failures) ---');

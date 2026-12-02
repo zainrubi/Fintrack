@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
+  FeaturesArchiveSelector,
+  FeaturesExpenseInspector,
+  FeaturesReportsRangeCard,
+  FeaturesSalaryActivities,
+  FeaturesSavingsProgress,
   MarketingContainer,
   MarketingCTA,
   PeriodWorkflowPreview,
   SectionHeading,
   ZbbPlanPreview,
 } from '@/components/marketing';
+import { ShimmerLink } from '@/components/watermelon';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
@@ -29,43 +36,55 @@ export const metadata: Metadata = {
 export default function FeaturesPage() {
   return (
     <>
-      {/* Hero Header */}
+      {/* Hero Header with Workspace Photography */}
       <section className="border-b border-slate-200/80 bg-white py-14 sm:py-20">
         <MarketingContainer>
-          <div className="max-w-3xl space-y-5">
-            <Badge variant="brand" size="md" dot>
-              Product Features
-            </Badge>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
-              Six Focused Capabilities Built for{' '}
-              <span className="text-[#047857]">Monthly Salary Clarity.</span>
-            </h1>
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Fintrack strips away banking noise and confusing account balances. Every feature works around one clear calendar-month cycle: record your salary, plan your budget, track actual expenses and savings, and review your progress.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/register"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#064E3B] transition-colors"
-              >
-                <span>Create Free Account</span>
-                <ArrowRightIcon size={16} />
-              </Link>
-              <Link
-                href="/how-it-works"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                See How It Works
-              </Link>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <Badge variant="brand" size="md" dot>
+                Product Features
+              </Badge>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+                Six Focused Capabilities Built for{' '}
+                <span className="text-[#047857]">Monthly Salary Clarity.</span>
+              </h1>
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+                Fintrack strips away banking noise and confusing account balances. Every feature works around one clear calendar-month cycle: record your salary, plan your budget, track actual expenses and savings, and review your progress.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <ShimmerLink href="/register" variant="primary" className="h-11 px-5">
+                  <span>Create Free Account</span>
+                  <ArrowRightIcon size={16} />
+                </ShimmerLink>
+                <Link
+                  href="/how-it-works"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  See How It Works
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100 shadow-lg shadow-slate-900/5 aspect-[3/2]">
+                <Image
+                  src="/images/features-workspace.jpg"
+                  alt="Clean personal finance workspace with notebook, watch, keyboard, and morning coffee"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  priority
+                />
+              </div>
             </div>
           </div>
         </MarketingContainer>
       </section>
 
-      {/* Feature 1 & 2: Salary Recording & Zero-Based Budgeting (Editorial Deep-Dive) */}
+      {/* Feature 1 & 2: Salary Recording & Zero-Based Budgeting */}
       <section className="py-16 sm:py-20 bg-[#F8FAFC]">
         <MarketingContainer className="space-y-16">
-          {/* 1. Monthly Salary Recording */}
+          {/* 1. Monthly Salary Recording (Watermelon ActivitiesCard + Preview) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-4">
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200/70 bg-[#ECFDF5] text-[#047857]">
@@ -96,8 +115,8 @@ export default function FeaturesPage() {
               </ul>
             </div>
 
-            <div className="lg:col-span-6">
-              <Card className="p-6 sm:p-7 space-y-5">
+            <div className="lg:col-span-6 space-y-4">
+              <Card className="p-6 space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                   <div>
                     <div className="text-xs font-bold text-slate-900">
@@ -135,6 +154,8 @@ export default function FeaturesPage() {
                   Payment dates are kept solely for chronological ordering inside your ledger—your selected calendar month always governs the Financial Period.
                 </p>
               </Card>
+
+              <FeaturesSalaryActivities />
             </div>
           </div>
 
@@ -144,7 +165,7 @@ export default function FeaturesPage() {
               <ZbbPlanPreview />
             </div>
 
-            <div className="lg:col-span-6 order-1 lg:order-2 space-y-4">
+            <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-200/70 bg-indigo-50 text-indigo-700">
                 <CalculatorIcon size={22} />
               </div>
@@ -167,12 +188,22 @@ export default function FeaturesPage() {
                   <span>Planned allocations never subtract from your actual Recorded Salary Remaining (Estimate).</span>
                 </li>
               </ul>
+
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm aspect-[16/9]">
+                <Image
+                  src="/images/features-budgeting.jpg"
+                  alt="Zero-based monthly planning notebook with section tabs, pen, and calculator"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                />
+              </div>
             </div>
           </div>
         </MarketingContainer>
       </section>
 
-      {/* Feature 3, 4, 5: Core Ledger & Analytics Cards */}
+      {/* Feature 3, 4, 5: Core Ledger & Analytics Cards with Photos + Watermelon UI */}
       <section className="py-16 sm:py-20 bg-white border-y border-slate-200/80">
         <MarketingContainer>
           <SectionHeading
@@ -183,12 +214,21 @@ export default function FeaturesPage() {
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* 3. Expense Management */}
-            <Card className="p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            {/* 3. Expense Management (Photo + Watermelon TransactionList) */}
+            <Card className="p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/80 aspect-[16/10]">
+                  <Image
+                    src="/images/features-expenses.jpg"
+                    alt="Hand calculating monthly expenses and recording figures in a ledger notebook"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                  />
+                </div>
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200/70 bg-rose-50 text-rose-600">
-                    <ReceiptIcon size={22} />
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200/70 bg-rose-50 text-rose-600">
+                    <ReceiptIcon size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     03 · Outflows
@@ -202,31 +242,24 @@ export default function FeaturesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-700">Apartment Rent</span>
-                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                    Fixed
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-700">Weekly Groceries</span>
-                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
-                    Variable
-                  </span>
-                </div>
-                <div className="pt-1 text-[11px] text-slate-500">
-                  Illustrative demo tags · Search &amp; category filters
-                </div>
-              </div>
+              <FeaturesExpenseInspector />
             </Card>
 
-            {/* 4. Savings Tracking */}
-            <Card className="p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            {/* 4. Savings Tracking (Photo + Watermelon LabeledProgressIndicator) */}
+            <Card className="p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/80 aspect-[16/10]">
+                  <Image
+                    src="/images/features-savings.jpg"
+                    alt="Green piggy bank beside a calculator and savings ledger pad"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                  />
+                </div>
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200/70 bg-[#ECFDF5] text-[#047857]">
-                    <PiggyBankIcon size={22} />
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200/70 bg-[#ECFDF5] text-[#047857]">
+                    <PiggyBankIcon size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     04 · Reserves
@@ -240,26 +273,24 @@ export default function FeaturesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-emerald-200/70 bg-[#ECFDF5]/60 p-4 space-y-2 text-xs">
-                <div className="flex items-center justify-between font-semibold text-emerald-950">
-                  <span>Emergency Reserve (Demo)</span>
-                  <span className="font-mono text-[#047857]">66%</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-emerald-100 overflow-hidden">
-                  <div className="h-full w-2/3 rounded-full bg-[#047857]" />
-                </div>
-                <div className="text-[11px] text-emerald-800/80">
-                  Non-expense accounting · Tracks goal runway
-                </div>
-              </div>
+              <FeaturesSavingsProgress />
             </Card>
 
-            {/* 5. Financial Reports */}
-            <Card className="p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            {/* 5. Financial Reports (Photo + Watermelon ContinuousTabs) */}
+            <Card className="p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/80 aspect-[16/10]">
+                  <Image
+                    src="/images/features-reports.jpg"
+                    alt="Monthly bar chart summary report beside a calculator and laptop"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                  />
+                </div>
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700">
-                    <BarChart3Icon size={22} />
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700">
+                    <BarChart3Icon size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     05 · Insights
@@ -273,35 +304,17 @@ export default function FeaturesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4 space-y-2 text-xs">
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white">
-                    Last 3M
-                  </span>
-                  <span className="rounded-md bg-white border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600">
-                    Last 6M
-                  </span>
-                  <span className="rounded-md bg-white border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600">
-                    12M
-                  </span>
-                  <span className="rounded-md bg-white border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600">
-                    All Time
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500 pt-1">
-                  Computed directly from your stored monthly records
-                </div>
-              </div>
+              <FeaturesReportsRangeCard />
             </Card>
           </div>
         </MarketingContainer>
       </section>
 
-      {/* Feature 6: Financial Period History */}
+      {/* Feature 6: Financial Period History (DiscreteTabs + PeriodWorkflowPreview) */}
       <section className="py-16 sm:py-20 bg-[#F8FAFC]">
         <MarketingContainer>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-5 space-y-4">
+            <div className="lg:col-span-5 space-y-5">
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs">
                 <CalendarIcon size={22} />
               </div>
@@ -314,6 +327,8 @@ export default function FeaturesPage() {
               <p className="text-base text-slate-600 leading-relaxed">
                 Switch back to any historical calendar month at any time to review or update records. Each period remains an isolated ledger—editing a past month updates only that month&apos;s summary and multi-period totals without touching neighboring months.
               </p>
+
+              <FeaturesArchiveSelector />
             </div>
 
             <div className="lg:col-span-7">
