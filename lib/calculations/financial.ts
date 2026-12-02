@@ -27,7 +27,7 @@ import type {
  * Rounds to nearest integer to eliminate floating-point representation artifacts.
  */
 export function toMinorUnits(amount: number): number {
-  if (!Number.isFinite(amount)) return 0;
+   if (!Number.isFinite(amount)) return 0;
   return Math.round(amount * 100);
 }
 

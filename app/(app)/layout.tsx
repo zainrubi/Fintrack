@@ -1,9 +1,29 @@
+import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
+import { validateRequestSession } from '@/lib/auth/session';
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>;
+  const sessionResult = await validateRequestSession();
+
+  if (!sessionResult) {
+    redirect('/login');
+  }
+
+  if (!sessionResult.user.isOnboarded) {
+    redirect('/onboarding');
+  }
+
+  return (
+    <AppShell
+      userName={sessionResult.user.name}
+      userEmail={sessionResult.user.email}
+      currency={sessionResult.user.currency}
+    >
+      {children}
+    </AppShell>
+  );
 }
