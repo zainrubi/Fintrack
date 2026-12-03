@@ -19,6 +19,7 @@ import {
   HomeModulesCarousel,
   HomeBudgetInteractiveCard,
   HomePeriodFocusTabs,
+  JitterSalaryShowcase,
   FeaturesSalaryActivities,
   FeaturesExpenseInspector,
   FeaturesSavingsProgress,
@@ -71,6 +72,7 @@ const marketingExports = [
   HomeModulesCarousel,
   HomeBudgetInteractiveCard,
   HomePeriodFocusTabs,
+  JitterSalaryShowcase,
   FeaturesSalaryActivities,
   FeaturesExpenseInspector,
   FeaturesSavingsProgress,
@@ -149,7 +151,11 @@ const localImages = [
 for (const imgPath of localImages) {
   assert(fs.existsSync(path.join(rootDir, imgPath)), `Missing local image: ${imgPath}`);
 }
-console.log(`  PASS: All ${localImages.length} local photographs verified.`);
+assert(
+  fs.existsSync(path.join(rootDir, 'public/media/fintrack-plan-salary-scene.mp4')),
+  'Missing Jitter showcase MP4: public/media/fintrack-plan-salary-scene.mp4'
+);
+console.log(`  PASS: All ${localImages.length} local photographs + Jitter MP4 verified.`);
 
 // 5. Verify prohibited banking terminology is absent from marketing & Watermelon copy
 const prohibitedPhrases = [
@@ -222,6 +228,10 @@ console.log('  PASS: Required headlines, demo figures, and CTA content verified.
 assert(
   !homeContent.includes('CloudShader') && !homeContent.includes('HomeCloudCTA'),
   'Cloud Shader must be removed from homepage'
+);
+assert(
+  homeContent.includes('<JitterSalaryShowcase />'),
+  'Homepage must render JitterSalaryShowcase'
 );
 assert(
   homeContent.includes('<MarketingCTA />'),

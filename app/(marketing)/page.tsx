@@ -9,6 +9,7 @@ import {
   HomeModulesCarousel,
   HomePeriodFocusTabs,
   HomeStructureLens,
+  JitterSalaryShowcase,
   MarketingContainer,
   MarketingCTA,
   PeriodWorkflowPreview,
@@ -106,6 +107,11 @@ export default function MarketingHomePage() {
           </div>
         </MarketingContainer>
       </section>
+
+      {/* ===================================================================== */}
+      {/* 1.5. Jitter Product Showcase — Your Financial Journey                 */}
+      {/* ===================================================================== */}
+      <JitterSalaryShowcase />
 
       {/* ===================================================================== */}
       {/* 2. Problem & Solution + Lifestyle Photography (Watermelon FluidTabs)  */}

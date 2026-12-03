@@ -8,6 +8,7 @@ export * from './section-heading';
 export * from './product-preview';
 export * from './motion-primitives';
 export * from './home-interactive';
+export * from './jitter-salary-showcase';
 export * from './features-interactive';
 export * from './how-it-works-interactive';
 export * from './about-interactive';
