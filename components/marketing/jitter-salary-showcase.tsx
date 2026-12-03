@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
-import { RotateCcw, Play } from 'lucide-react';
+import { Play, Pause } from 'lucide-react';
 import { ArrowRightIcon, CheckCircleIcon } from '@/components/ui/icons';
 import { MarketingContainer } from './marketing-container';
 
@@ -12,61 +12,48 @@ const EASING = [0.22, 1, 0.36, 1] as const;
 /**
  * Product showcase integrating the supplied Jitter animation (`Scene.mp4`, 720x720, 1.23s)
  * immediately after the homepage hero. Preserves the 1:1 square aspect ratio, original
- * colors, and clean white canvas without overlays, cropping, or forced abrupt looping.
+ * colors, and clean white canvas without overlays or cropping, and runs continuously
+ * via muted autoPlay + loop (pausing cleanly when `prefers-reduced-motion` is enabled).
  */
 export function JitterSalaryShowcase() {
-  const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const shouldReduceMotion = useReducedMotion();
 
-  const [hasPlayedOnce, setHasPlayedOnce] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [hasEnded, setHasEnded] = useState(false);
   const [videoError, setVideoError] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
-    const section = sectionRef.current;
-    if (!video || !section || shouldReduceMotion || videoError || hasPlayedOnce) {
+    if (!video || videoError) return;
+
+    if (shouldReduceMotion) {
+      video.pause();
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.some((entry) => entry.isIntersecting);
-        if (visible && !hasPlayedOnce) {
-          setHasPlayedOnce(true);
-          video.currentTime = 0;
-          const playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-              // Autoplay blocked by browser policy: user can still trigger via Replay/Play button
-              setIsPlaying(false);
-            });
-          }
-        }
-      },
-      { threshold: 0.25 },
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [shouldReduceMotion, videoError, hasPlayedOnce]);
-
-  const handleReplay = () => {
-    const video = videoRef.current;
-    if (!video || videoError) return;
-    setHasEnded(false);
-    video.currentTime = 0;
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => setIsPlaying(false));
+      playPromise.catch(() => {
+        setIsPlaying(false);
+      });
+    }
+  }, [shouldReduceMotion, videoError]);
+
+  const handleToggleReducedMotionPlay = () => {
+    const video = videoRef.current;
+    if (!video || videoError) return;
+    if (video.paused) {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => setIsPlaying(false));
+      }
+    } else {
+      video.pause();
     }
   };
 
   return (
     <section
-      ref={sectionRef}
       aria-labelledby="jitter-journey-heading"
       className="border-b border-[#E2E8F0] bg-white py-16 sm:py-24"
     >
@@ -149,19 +136,14 @@ export function JitterSalaryShowcase() {
                     src="/media/fintrack-plan-salary-scene.mp4"
                     width={720}
                     height={720}
+                    autoPlay={!shouldReduceMotion}
+                    loop
                     muted
                     playsInline
                     preload="metadata"
                     aria-label="Fintrack salary planning animation showcasing overlapping mobile screens for monthly budgeting and savings goals"
-                    onPlay={() => {
-                      setIsPlaying(true);
-                      setHasEnded(false);
-                    }}
+                    onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
-                    onEnded={() => {
-                      setIsPlaying(false);
-                      setHasEnded(true);
-                    }}
                     onError={() => setVideoError(true)}
                     className="block h-full w-full object-contain bg-white"
                   >
@@ -170,29 +152,23 @@ export function JitterSalaryShowcase() {
                 )}
               </div>
 
-              {/* Clean external playback bar so nothing overlays or crops the video */}
-              {!videoError && (
+              {shouldReduceMotion && !videoError && (
                 <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#64748B]">
-                  <span>
-                    {shouldReduceMotion
-                      ? 'Reduced motion active — static preview'
-                      : 'Illustrative Fintrack product showcase'}
-                  </span>
+                  <span>Reduced motion active — static preview</span>
                   <button
                     type="button"
-                    onClick={handleReplay}
-                    disabled={isPlaying}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F0FDF4]/70 px-3 py-1.5 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#F0FDF4] hover:border-[#047857]/30 disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#047857]"
+                    onClick={handleToggleReducedMotionPlay}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F0FDF4]/70 px-3 py-1.5 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#F0FDF4] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#047857]"
                   >
-                    {shouldReduceMotion && !hasEnded ? (
+                    {isPlaying ? (
                       <>
-                        <Play size={12} />
-                        <span>Play preview</span>
+                        <Pause size={12} />
+                        <span>Pause</span>
                       </>
                     ) : (
                       <>
-                        <RotateCcw size={12} />
-                        <span>{isPlaying ? 'Playing…' : 'Replay'}</span>
+                        <Play size={12} />
+                        <span>Play preview</span>
                       </>
                     )}
                   </button>
