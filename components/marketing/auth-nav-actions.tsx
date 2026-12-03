@@ -6,8 +6,8 @@ import {
   SESSION_ID_COOKIE,
   validateRequestSession,
 } from '@/lib/auth/session';
+import { ShimmerLink } from '@/components/watermelon';
 import { ArrowRightIcon } from '@/components/ui/icons';
-import { ShimmerLink } from '@/components/watermelon/shimmer-button';
 
 interface AuthNavActionsProps {
   variant?: 'desktop' | 'mobile' | 'cta';
@@ -72,7 +72,11 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
     if (dashboardHref) {
       return (
         <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
-          <ShimmerLink href={dashboardHref} className="h-11 w-full rounded-lg">
+          <ShimmerLink
+            href={dashboardHref}
+            variant="primary"
+            className="h-11 w-full rounded-lg px-4"
+          >
             <span>Go to Dashboard</span>
             <ArrowRightIcon size={16} />
           </ShimmerLink>
@@ -82,7 +86,11 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
 
     return (
       <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
-        <ShimmerLink href="/register" className="h-11 w-full rounded-lg">
+        <ShimmerLink
+          href="/register"
+          variant="primary"
+          className="h-11 w-full rounded-lg px-4"
+        >
           Get Started
         </ShimmerLink>
         <Link
@@ -99,7 +107,11 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
   if (dashboardHref) {
     return (
       <div className="flex items-center gap-3">
-        <ShimmerLink href={dashboardHref} className="h-10 px-4 py-0 rounded-lg">
+        <ShimmerLink
+          href={dashboardHref}
+          variant="primary"
+          className="h-10 rounded-lg px-4"
+        >
           <span>Dashboard</span>
           <ArrowRightIcon size={15} />
         </ShimmerLink>
@@ -115,7 +127,11 @@ export async function AuthNavActions({ variant = 'desktop' }: AuthNavActionsProp
       >
         Sign In
       </Link>
-      <ShimmerLink href="/register" className="h-10 px-4 py-0 rounded-lg">
+      <ShimmerLink
+        href="/register"
+        variant="primary"
+        className="h-10 rounded-lg px-4"
+      >
         Get Started
       </ShimmerLink>
     </div>
@@ -126,13 +142,14 @@ export function GuestAuthFallback({ variant = 'desktop' }: AuthNavActionsProps) 
   if (variant === 'cta') {
     return (
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-        <Link
+        <ShimmerLink
           href="/register"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-emerald-900 shadow-sm hover:bg-emerald-50 transition-colors w-full sm:w-auto"
+          variant="inverse"
+          className="w-full sm:w-auto"
         >
           <span>Create Your Free Account</span>
           <ArrowRightIcon size={16} />
-        </Link>
+        </ShimmerLink>
         <Link
           href="/login"
           className="inline-flex h-12 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-900/40 px-6 text-sm font-semibold text-white hover:bg-emerald-800/60 transition-colors w-full sm:w-auto"
@@ -146,12 +163,13 @@ export function GuestAuthFallback({ variant = 'desktop' }: AuthNavActionsProps) 
   if (variant === 'mobile') {
     return (
       <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200">
-        <Link
+        <ShimmerLink
           href="/register"
-          className="flex h-11 w-full items-center justify-center rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white hover:bg-[#064E3B] transition-colors"
+          variant="primary"
+          className="h-11 w-full rounded-lg px-4"
         >
           Get Started
-        </Link>
+        </ShimmerLink>
         <Link
           href="/login"
           className="flex h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
@@ -170,12 +188,13 @@ export function GuestAuthFallback({ variant = 'desktop' }: AuthNavActionsProps) 
       >
         Sign In
       </Link>
-      <Link
+      <ShimmerLink
         href="/register"
-        className="inline-flex h-10 items-center justify-center rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#064E3B] transition-colors"
+        variant="primary"
+        className="h-10 rounded-lg px-4"
       >
         Get Started
-      </Link>
+      </ShimmerLink>
     </div>
   );
 }

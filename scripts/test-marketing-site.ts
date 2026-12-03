@@ -48,6 +48,8 @@ import {
   MinimalCarousel,
 } from '../components/watermelon';
 
+import { CloudShader } from '../components/ui/cloud-shader';
+
 console.log('--- Running Fintrack Marketing & Watermelon UI Verification ---');
 
 // 1. Verify shared marketing & interactive showcase exports
@@ -83,7 +85,8 @@ const marketingExports = [
 for (const fn of marketingExports) {
   assert(typeof fn === 'function', 'Every marketing component export must be a valid function');
 }
-console.log(`  PASS: All ${marketingExports.length} marketing & interactive components exported cleanly.`);
+assert(typeof CloudShader === 'function', 'CloudShader must be exported cleanly');
+console.log(`  PASS: All ${marketingExports.length} marketing & interactive components + CloudShader exported cleanly.`);
 
 // 2. Verify all 13 distinct Watermelon UI components + motion provider
 const watermelonExports = [
@@ -215,7 +218,24 @@ assert(
 );
 console.log('  PASS: Required headlines, demo figures, and CTA content verified.');
 
-// 7. Verify existing auth & protected app routes remain intact
+// 7. Verify Cloud Shader is absent from homepage and integrated on /login & /register
+assert(
+  !homeContent.includes('CloudShader') && !homeContent.includes('HomeCloudCTA'),
+  'Cloud Shader must be removed from homepage'
+);
+assert(
+  homeContent.includes('<MarketingCTA />'),
+  'Homepage final CTA must restore MarketingCTA'
+);
+const loginContent = fs.readFileSync(path.join(rootDir, 'app/(auth)/login/page.tsx'), 'utf8');
+const registerContent = fs.readFileSync(path.join(rootDir, 'app/(auth)/register/page.tsx'), 'utf8');
+assert(
+  loginContent.includes('AuthCloudBackground') && registerContent.includes('AuthCloudBackground'),
+  'Both /login and /register must use shared AuthCloudBackground'
+);
+console.log('  PASS: Cloud Shader removed from homepage and integrated on /login & /register.');
+
+// 8. Verify existing auth & protected app routes remain intact
 const preservedAuthAndAppRoutes = [
   'app/(auth)/login/page.tsx',
   'app/(auth)/register/page.tsx',
